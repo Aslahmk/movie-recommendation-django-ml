@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Ratings - Movie Recommender</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.3) !important;
+            backdrop-filter: blur(10px);
+        }
+        
+        .page-title {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-top: 20px;
+        }
+        
+        .page-title h1 {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .rating-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .rating-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+        
+        .movie-poster-small {
+            width: 80px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        
+        .rating-stars {
+            color: #f39c12;
+            font-size: 1.1rem;
+        }
+        
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 25px;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .btn-view {
+            background: rgba(233, 69, 96, 0.2);
+            border: 1px solid #e94560;
+            color: #e94560;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-view:hover {
+            background: #e94560;
+            color: white;
+        }
+        
+        .review-text {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 20px;
+        }
+        
+        .stats-row {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px 40px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #e94560;
+        }
+        
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark px-4 py-3">
+        <div class="container-fluid">
+            <a href="/" class="navbar-brand fw-bold" style="text-decoration: none;">
+                <i class="fas fa-film me-2" style="color: #e94560;"></i>
+                Movie Recommender
+            </a>
+            <div>
+                <a href="/recommend/" class="btn btn-back btn-sm me-2">
+                    <i class="fas fa-search me-1"></i> Find Movies
+                </a>
+                <a href="/watchlist/" class="btn btn-back btn-sm me-2">
+                    <i class="fas fa-bookmark me-1"></i> Watchlist
+                </a>
+                <span class="me-3">{{ request.user.username }}</span>
+                <form action="/accounts/logout/" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt me-1"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="page-title">
+            <h1><i class="fas fa-star me-2" style="color: #f39c12;"></i>My Ratings</h1>
+            <p>Movies you've rated and reviewed</p>
+        </div>
+
+        {% if ratings %}
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-item">
+                <div class="stat-value">{{ ratings|length }}</div>
+                <div class="stat-label">Movies Rated</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ ratings|length }}</div>
+                <div class="stat-label">Reviews Written</div>
+            </div>
+        </div>
+
+        <!-- Ratings List -->
+        {% for rating in ratings %}
+        <div class="rating-card">
+            <div class="d-flex gap-3">
+                {% if rating.movie.poster %}
+                <img src="{{ rating.movie.poster }}" alt="{{ rating.movie.title }}" class="movie-poster-small">
+                {% else %}
+                <div class="movie-poster-small d-flex align-items-center justify-content-center bg-dark">
+                    <i class="fas fa-film fa-2x" style="color: rgba(255,255,255,0.3);"></i>
+                </div>
+                {% endif %}
+                
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="mb-1">{{ rating.movie.title }}</h5>
+                            <p class="text-muted mb-2">
+                                {% if rating.movie.year %}{{ rating.movie.year }}{% endif %}
+                                {% if rating.movie.genre %} • {{ rating.movie.genre }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <div class="rating-stars mb-1">
+                                {% if rating.rating >= 1 %}<i class="fas fa-star"></i>{% endif %}
+                                {% if rating.rating >= 2 %}<i class="fas fa-star"></i>{% endif %}
+                                {% if rating.rating >= 3 %}<i class="fas fa-star"></i>{% endif %}
+                                {% if rating.rating >= 4 %}<i class="fas fa-star"></i>{% endif %}
+                                {% if rating.rating >= 5 %}<i class="fas fa-star"></i>{% endif %}
+                            </div>
+                            <small class="text-muted">{{ rating.created_at|date:"M d, Y" }}</small>
+                        </div>
+                    </div>
+                    
+                    {% if rating.review %}
+                    <div class="review-text">
+                        <i class="fas fa-quote-left me-2" style="color: #e94560;"></i>
+                        {{ rating.review }}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-3">
+                        <a href="{% url 'movie_details' rating.movie.id %}" class="btn btn-view btn-sm">
+                            <i class="fas fa-info-circle me-1"></i> View Movie
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-star"></i>
+            <h4>No ratings yet</h4>
+            <p class="text-muted">Start rating movies to see them here!</p>
+            <a href="/recommend/" class="btn btn-back mt-3">
+                <i class="fas fa-search me-2"></i>Find Movies
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+</body>
+</html>

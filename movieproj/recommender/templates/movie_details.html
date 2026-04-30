@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ movie.title }} - Movie Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.3) !important;
+            backdrop-filter: blur(10px);
+        }
+        
+        .movie-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            margin-top: 30px;
+        }
+        
+        .movie-poster {
+            width: 100%;
+            height: 500px;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+        
+        .info-section {
+            padding: 30px;
+        }
+        
+        .movie-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        .movie-meta {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .meta-item {
+            background: rgba(233, 69, 96, 0.2);
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+        }
+        
+        .plot-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .btn-watchlist {
+            background: linear-gradient(45deg, #e94560, #ff6b6b);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-watchlist:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+            color: white;
+        }
+        
+        .btn-watchlist-added {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid #e94560;
+            color: #e94560;
+        }
+        
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 25px;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .rating-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .reviews-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+        }
+        
+        .review-item {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 0;
+        }
+        
+        .review-item:last-child {
+            border-bottom: none;
+        }
+        
+        .review-rating {
+            color: #f39c12;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark px-4 py-3">
+        <div class="container-fluid">
+            <a href="/" class="navbar-brand fw-bold" style="text-decoration: none;">
+                <i class="fas fa-film me-2" style="color: #e94560;"></i>
+                Movie Recommender
+            </a>
+            <div>
+                <a href="/watchlist/" class="btn btn-back btn-sm me-2">
+                    <i class="fas fa-bookmark me-1"></i> Watchlist
+                </a>
+                <a href="/my-ratings/" class="btn btn-back btn-sm me-2">
+                    <i class="fas fa-star me-1"></i> My Ratings
+                </a>
+                <span class="me-3">{{ request.user.username }}</span>
+                <form action="/accounts/logout/" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt me-1"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <a href="/recommend/" class="btn btn-back mb-4">
+            <i class="fas fa-arrow-left me-2"></i>Back to Recommendations
+        </a>
+
+        <div class="movie-card">
+            <div class="row g-0">
+                <div class="col-md-4">
+                    {% if movie.poster %}
+                    <img src="{{ movie.poster }}" alt="{{ movie.title }}" class="movie-poster">
+                    {% else %}
+                    <div class="movie-poster d-flex align-items-center justify-content-center bg-dark">
+                        <i class="fas fa-film fa-4x" style="color: rgba(255,255,255,0.3);"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="col-md-8">
+                    <div class="info-section">
+                        <h1 class="movie-title">{{ movie.title }}</h1>
+                        
+                        <div class="movie-meta">
+                            {% if movie.year %}
+                            <span class="meta-item"><i class="fas fa-calendar me-2"></i>{{ movie.year }}</span>
+                            {% endif %}
+                            {% if movie.genre %}
+                            <span class="meta-item"><i class="fas fa-tag me-2"></i>{{ movie.genre }}</span>
+                            {% endif %}
+                            {% if avg_rating %}
+                            <span class="meta-item"><i class="fas fa-star me-2" style="color: #f39c12;"></i>{{ avg_rating }}/5</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            {% if in_watchlist %}
+                            <a href="{% url 'remove_from_watchlist' movie.id %}" class="btn btn-watchlist btn-watchlist-added">
+                                <i class="fas fa-check me-2"></i>In Watchlist
+                            </a>
+                            {% else %}
+                            <a href="{% url 'add_to_watchlist' movie.id %}" class="btn btn-watchlist">
+                                <i class="fas fa-plus me-2"></i>Add to Watchlist
+                            </a>
+                            {% endif %}
+                            
+                            {% if movie.trailer_url %}
+                            <a href="{{ movie.trailer_url }}" target="_blank" class="btn btn-back ms-2">
+                                <i class="fas fa-play me-2"></i>Watch Trailer
+                            </a>
+                            {% endif %}
+                        </div>
+
+                        {% if movie.plot %}
+                        <div class="plot-section">
+                            <h5><i class="fas fa-align-left me-2"></i>Plot</h5>
+                            <p>{{ movie.plot }}</p>
+                        </div>
+                        {% endif %}
+
+                        {% if movie.director %}
+                        <div class="mb-3">
+                            <strong><i class="fas fa-video me-2"></i>Director:</strong> {{ movie.director }}
+                        </div>
+                        {% endif %}
+
+                        {% if movie.cast %}
+                        <div class="mb-3">
+                            <strong><i class="fas fa-users me-2"></i>Cast:</strong> {{ movie.cast }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rating Section -->
+        <div class="rating-section mt-4">
+            <h4><i class="fas fa-star me-2" style="color: #f39c12;"></i>Rate This Movie</h4>
+            
+            {% if user_rating %}
+            <p class="text-success mb-3"><i class="fas fa-check-circle me-2"></i>You rated this {{ user_rating.rating }} stars!</p>
+            {% endif %}
+            
+            <form method="post" action="{% url 'rate_movie' movie.id %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Your Rating (1-5 stars):</label>
+                    <select name="rating" class="form-select" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white; max-width: 200px;" required>
+                        <option value="" style="background: #1a1a2e; color: white;">Select rating...</option>
+                        <option value="5" {% if user_rating and user_rating.rating == 5 %}selected{% endif %} style="background: #1a1a2e; color: white;">5 - Excellent</option>
+                        <option value="4" {% if user_rating and user_rating.rating == 4 %}selected{% endif %} style="background: #1a1a2e; color: white;">4 - Very Good</option>
+                        <option value="3" {% if user_rating and user_rating.rating == 3 %}selected{% endif %} style="background: #1a1a2e; color: white;">3 - Good</option>
+                        <option value="2" {% if user_rating and user_rating.rating == 2 %}selected{% endif %} style="background: #1a1a2e; color: white;">2 - Fair</option>
+                        <option value="1" {% if user_rating and user_rating.rating == 1 %}selected{% endif %} style="background: #1a1a2e; color: white;">1 - Poor</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Your Review (optional):</label>
+                    <textarea name="review" class="form-control" rows="3" placeholder="Write a review..." style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">{% if user_rating %}{{ user_rating.review }}{% endif %}</textarea>
+                </div>
+                <button type="submit" class="btn btn-watchlist">
+                    <i class="fas fa-paper-plane me-2"></i>{% if user_rating %}Update{% else %}Submit{% endif %} Rating
+                </button>
+            </form>
+        </div>
+
+        <!-- Reviews Section -->
+        {% if all_ratings %}
+        <div class="reviews-section mt-4">
+            <h4><i class="fas fa-comments me-2"></i>Reviews</h4>
+            {% for rating in all_ratings %}
+            <div class="review-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>{{ rating.user.username }}</strong>
+                        <span class="review-rating ms-2">
+                            {% if rating.rating >= 1 %}<i class="fas fa-star"></i>{% endif %}
+                            {% if rating.rating >= 2 %}<i class="fas fa-star"></i>{% endif %}
+                            {% if rating.rating >= 3 %}<i class="fas fa-star"></i>{% endif %}
+                            {% if rating.rating >= 4 %}<i class="fas fa-star"></i>{% endif %}
+                            {% if rating.rating >= 5 %}<i class="fas fa-star"></i>{% endif %}
+                        </span>
+                    </div>
+                    <small class="text-muted">{{ rating.created_at|date:"M d, Y" }}</small>
+                </div>
+                {% if rating.review %}
+                <p class="mt-2 mb-0">{{ rating.review }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+</body>
+</html>

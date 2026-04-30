@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Watchlist - Movie Recommender</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.3) !important;
+            backdrop-filter: blur(10px);
+        }
+        
+        .page-title {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-top: 20px;
+        }
+        
+        .page-title h1 {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .watchlist-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .watchlist-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+        
+        .movie-poster {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+        
+        .card-body {
+            padding: 20px;
+        }
+        
+        .watched-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .btn-action {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-action:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .btn-remove {
+            background: rgba(233, 69, 96, 0.2);
+            border: 1px solid #e94560;
+            color: #e94560;
+        }
+        
+        .btn-remove:hover {
+            background: #e94560;
+            color: white;
+        }
+        
+        .btn-mark-watched {
+            background: rgba(39, 174, 96, 0.2);
+            border: 1px solid #27ae60;
+            color: #27ae60;
+        }
+        
+        .btn-mark-watched:hover {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 25px;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark px-4 py-3">
+        <div class="container-fluid">
+            <a href="/" class="navbar-brand fw-bold" style="text-decoration: none;">
+                <i class="fas fa-film me-2" style="color: #e94560;"></i>
+                Movie Recommender
+            </a>
+            <div>
+                <a href="/recommend/" class="btn btn-back btn-sm me-2">
+                    <i class="fas fa-search me-1"></i> Find Movies
+                </a>
+                <a href="/my-ratings/" class="btn btn-back btn-sm me-2">
+                    <i class="fas fa-star me-1"></i> My Ratings
+                </a>
+                <span class="me-3">{{ request.user.username }}</span>
+                <form action="/accounts/logout/" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="fas fa-sign-out-alt me-1"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="page-title">
+            <h1><i class="fas fa-bookmark me-2" style="color: #e94560;"></i>My Watchlist</h1>
+            <p>Movies you want to watch later</p>
+        </div>
+
+        {% if watchlist_items %}
+        <div class="row g-4">
+            {% for item in watchlist_items %}
+            <div class="col-md-6 col-lg-4">
+                <div class="watchlist-card">
+                    <div class="position-relative">
+                        {% if item.watched %}
+                        <span class="watched-badge"><i class="fas fa-check me-1"></i>Watched</span>
+                        {% endif %}
+                        {% if item.movie.poster %}
+                        <img src="{{ item.movie.poster }}" alt="{{ item.movie.title }}" class="movie-poster">
+                        {% else %}
+                        <div class="movie-poster d-flex align-items-center justify-content-center bg-dark">
+                            <i class="fas fa-film fa-3x" style="color: rgba(255,255,255,0.3);"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <h5 class="mb-2">{{ item.movie.title }}</h5>
+                        <p class="text-muted mb-3">
+                            {% if item.movie.year %}{{ item.movie.year }}{% endif %}
+                            {% if item.movie.genre %} • {{ item.movie.genre }}{% endif %}
+                            {% if item.movie.rating %} • <i class="fas fa-star" style="color: #f39c12;"></i> {{ item.movie.rating }}{% endif %}
+                        </p>
+                        
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="{% url 'movie_details' item.movie.id %}" class="btn btn-action">
+                                <i class="fas fa-info-circle me-1"></i> Details
+                            </a>
+                            
+                            {% if not item.watched %}
+                            <a href="{% url 'mark_watched' item.movie.id %}" class="btn btn-action btn-mark-watched">
+                                <i class="fas fa-check me-1"></i> Mark Watched
+                            </a>
+                            {% endif %}
+                            
+                            <a href="{% url 'remove_from_watchlist' item.movie.id %}" class="btn btn-action btn-remove">
+                                <i class="fas fa-trash me-1"></i> Remove
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-bookmark"></i>
+            <h4>Your watchlist is empty</h4>
+            <p class="text-muted">Start adding movies from recommendations!</p>
+            <a href="/recommend/" class="btn btn-back mt-3">
+                <i class="fas fa-search me-2"></i>Find Movies
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Activity - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.3) !important;
+            backdrop-filter: blur(10px);
+        }
+        
+        .stats-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .stats-card h2 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+        
+        .stats-card p {
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 0;
+        }
+        
+        .activity-table {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+        
+        .activity-table .table {
+            color: white;
+            margin-bottom: 0;
+        }
+        
+        .activity-table .table thead th {
+            background: rgba(233, 69, 96, 0.3);
+            border: none;
+            font-weight: 600;
+            padding: 15px;
+        }
+        
+        .activity-table .table tbody td {
+            border-color: rgba(255, 255, 255, 0.1);
+            padding: 12px 15px;
+            vertical-align: middle;
+        }
+        
+        .activity-table .table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .badge-register {
+            background: linear-gradient(45deg, #e94560, #ff6b6b);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .badge-login {
+            background: linear-gradient(45deg, #f39c12, #f1c40f);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .badge-logout {
+            background: linear-gradient(45deg, #95a5a6, #bdc3c7);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .page-title {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-top: 20px;
+        }
+        
+        .page-title h1 {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .page-title p {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 25px;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .text-muted-custom {
+            color: rgba(255, 255, 255, 0.6) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark px-4 py-3">
+        <div class="container-fluid">
+            <span class="navbar-brand fw-bold">
+                <i class="fas fa-shield-alt me-2" style="color: #e94560;"></i>
+                Admin Dashboard
+            </span>
+            <div>
+                <span class="me-3">Hi, {{ request.user.username }}</span>
+                <a href="/" class="btn btn-back btn-sm">
+                    <i class="fas fa-home me-1"></i> Home
+                </a>
+                <form action="/accounts/logout/" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm ms-2">
+                        <i class="fas fa-sign-out-alt me-1"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <!-- Page Title -->
+        <div class="page-title">
+            <h1><i class="fas fa-users me-2" style="color: #e94560;"></i>User Activity</h1>
+            <p>Monitor user registrations and login activity</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <h2>{{ total_users }}</h2>
+                    <p><i class="fas fa-user-plus me-2"></i>Total Registered Users</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <h2>{{ active_today }}</h2>
+                    <p><i class="fas fa-sign-in-alt me-2"></i>Total Logins</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-card">
+                    <h2>{{ activities|length }}</h2>
+                    <p><i class="fas fa-list me-2"></i>Recent Activities</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Table -->
+        <div class="activity-table">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-user me-2"></i>Username</th>
+                        <th><i class="fas fa-tag me-2"></i>Activity</th>
+                        <th><i class="fas fa-clock me-2"></i>Timestamp</th>
+                        <th><i class="fas fa-network-wired me-2"></i>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for activity in activities %}
+                    <tr>
+                        <td>
+                            <strong>{{ activity.user.username }}</strong>
+                        </td>
+                        <td>
+                            {% if activity.activity_type == 'register' %}
+                                <span class="badge-register">
+                                    <i class="fas fa-user-plus me-1"></i> Registered
+                                </span>
+                            {% elif activity.activity_type == 'login' %}
+                                <span class="badge-login">
+                                    <i class="fas fa-sign-in-alt me-1"></i> Logged In
+                                </span>
+                            {% elif activity.activity_type == 'logout' %}
+                                <span class="badge-logout">
+                                    <i class="fas fa-sign-out-alt me-1"></i> Logged Out
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted-custom">
+                            {{ activity.timestamp|date:"M d, Y H:i" }}
+                        </td>
+                        <td class="text-muted-custom">
+                            {% if activity.ip_address %}
+                                {{ activity.ip_address }}
+                            {% else %}
+                                <em>Unknown</em>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4">
+                            <i class="fas fa-inbox me-2"></i>No activities recorded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>

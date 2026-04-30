@@ -1,0 +1,277 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Movie Recommender</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.3) !important;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-nav {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-nav:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .card-glass {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .movie-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+            text-decoration: none;
+            color: white;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            color: white;
+        }
+
+        #suggestions li:hover {
+            cursor: pointer;
+            background-color: #ffc107;
+            color: black;
+        }
+
+        .genre-filter {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 25px;
+            padding: 10px 20px;
+        }
+
+        .genre-filter option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .btn-recommend {
+            background: linear-gradient(45deg, #e94560, #ff6b6b);
+            border: none;
+            color: white;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-recommend:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+            color: white;
+        }
+
+        .card-img-top {
+            height: 350px;
+            object-fit: cover;
+        }
+
+        .form-control-dark {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 15px;
+        }
+
+        .form-control-dark::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .form-control-dark:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #e94560;
+            color: white;
+            box-shadow: 0 0 0 0.2rem rgba(233, 69, 96, 0.25);
+        }
+    </style>
+</head>
+
+<body class="text-light">
+
+    <!-- 🔝 NAVBAR -->
+    <nav class="navbar navbar-dark px-4 shadow">
+        <span class="navbar-brand fw-bold"><i class="fas fa-film me-2" style="color: #e94560;"></i>Movie Recommender</span>
+
+        <div class="d-flex align-items-center gap-3">
+            <a href="/watchlist/" class="btn btn-nav">
+                <i class="fas fa-bookmark me-1"></i> Watchlist
+            </a>
+            <a href="/my-ratings/" class="btn btn-nav">
+                <i class="fas fa-star me-1"></i> My Ratings
+            </a>
+            <span class="ms-2">Hi, {{ request.user.username }}</span>
+            <form action="/accounts/logout/" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="fas fa-sign-out-alt me-1"></i> Logout
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <!-- 🎯 HERO SECTION -->
+    <div class="container text-center mt-5">
+        <h1 class="fw-bold">Discover Your Next Favorite Movie</h1>
+        <p class="text-light">Smart recommendations powered by Machine Learning</p>
+    </div>
+
+    <!-- 🔍 SEARCH CARD -->
+    <div class="container mt-4">
+        <div class="card p-4 card-glass shadow-lg">
+
+            <form action="/recommend/" method="post" id="form">
+                {% csrf_token %}
+
+                <input type="text" id="movieInput" name="movie"
+                    class="form-control form-control-lg mb-3 form-control-dark"
+                    placeholder="🔍 Search movie..."
+                    autocomplete="off" required>
+
+                <ul id="suggestions" class="list-group mb-3"></ul>
+
+                <button class="btn btn-recommend btn-lg w-100">
+                    <i class="fas fa-magic me-2"></i>Recommend Movies
+                </button>
+            </form>
+
+            <!-- LOADING -->
+            <div id="loading" style="display:none;" class="text-center mt-3">
+                <p><i class="fas fa-spinner fa-spin me-2"></i>Finding best recommendations...</p>
+            </div>
+
+            <!-- ERROR -->
+            {% if error %}
+            <div class="alert alert-danger mt-3 text-center" style="background: rgba(233, 69, 96, 0.2); border: 1px solid #e94560;">
+                {{ error }}
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- 🎬 RESULTS -->
+    {% if result %}
+    <div class="container mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="mb-0"><i class="fas fa-bullseye me-2" style="color: #e94560;"></i>Recommended For You</h3>
+            
+            <!-- Genre Filter -->
+            {% if genres %}
+            <form method="get" action="/recommend/" class="d-flex gap-2">
+                <select name="genre" class="form-select genre-filter">
+                    <option value="">All Genres</option>
+                    {% for genre in genres %}
+                    <option value="{{ genre }}" {% if selected_genre == genre %}selected{% endif %}>{{ genre }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-nav">
+                    <i class="fas fa-filter"></i>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="row g-4">
+            {% for movie_data in result %}
+            {% with movie_title=movie_data.0 poster=movie_data.1 rating=movie_data.2 year=movie_data.3 %}
+            {% with movie_obj=movies_dict|get_item:movie_title %}
+            <div class="col-md-3">
+                {% if movie_obj %}
+                <a href="{% url 'movie_details' movie_obj.id %}" class="movie-card d-block h-100">
+                {% else %}
+                <div class="movie-card h-100">
+                {% endif %}
+                    <img src="{{ poster }}" class="card-img-top" alt="{{ movie_title }}">
+                    <div class="p-3 text-center">
+                        <h6 class="fw-bold mb-2">{{ movie_title }}</h6>
+                        <p class="mb-1"><i class="fas fa-star" style="color: #f39c12;"></i> {{ rating }}</p>
+                        <small class="text-muted">{{ year }}</small>
+                        {% if movie_obj %}
+                        <div class="mt-2">
+                            <small class="btn btn-sm" style="background: rgba(233, 69, 96, 0.2); color: #e94560; border-radius: 15px; padding: 2px 10px;">
+                                <i class="fas fa-info-circle me-1"></i>Details
+                            </small>
+                        </div>
+                        {% endif %}
+                    </div>
+                {% if movie_obj %}</a>{% else %}</div>{% endif %}
+            </div>
+            {% endwith %}
+            {% endwith %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+        <!-- 🔍 AUTOSUGGEST -->
+        <script>
+const input = document.getElementById("movieInput");
+const suggestionsBox = document.getElementById("suggestions");
+
+input.addEventListener("keyup", async () => {
+    let query = input.value;
+
+    if (query.length === 0) {
+        suggestionsBox.innerHTML = "";
+        return;
+    }
+
+    let res = await fetch(`/suggest/?q=${query}`);
+    let data = await res.json();
+
+    suggestionsBox.innerHTML = "";
+
+    data.forEach(item => {
+        let li = document.createElement("li");
+        li.classList.add("list-group-item");
+        li.innerText = item;
+
+        li.onclick = () => {
+            input.value = item;
+            suggestionsBox.innerHTML = "";
+        };
+
+        suggestionsBox.appendChild(li);
+    });
+});
+</script>
+
+        <!-- ⏳ LOADING -->
+        <script>
+document.getElementById("form").addEventListener("submit", () => {
+    document.getElementById("loading").style.display = "block";
+});
+</script>
+
+    </body>
+</html>
